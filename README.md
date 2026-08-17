@@ -41,7 +41,7 @@ node uniapp-store-compliance/scripts/install.js /path/to/你的uniapp项目
 
 装完后目标项目里多出：
 
-```
+```text
 .uniapp-store-compliance/references/*.md      规则正文
 .uniapp-store-compliance/precheck.js          扫描脚本
 AGENTS.md                                     追加一段带标记的区块
@@ -65,7 +65,7 @@ node scripts/precheck.js ./你的uniapp项目 --json   # 结构化输出，可�
 
 **1. 正常提需求（主要方式）**
 
-```
+```text
 在个人中心加一个上传头像的功能
 加个会员订阅页
 ```
@@ -74,7 +74,7 @@ node scripts/precheck.js ./你的uniapp项目 --json   # 结构化输出，可�
 
 **2. 显式要预检**
 
-```
+```text
 我要提审了，跑一次预检
 ```
 
@@ -106,7 +106,7 @@ HBuilderX 云打包（`manifest.json` / `androidPrivacy.json`）、离线打包�
 
 ## 结构
 
-```
+```text
 SKILL.md                                     规则正文（唯一来源）
 references/ios-app-store.md                  App Store 高频条款
 references/android-cn-stores.md              国内商店硬性项与备案
@@ -124,3 +124,9 @@ adapters/cursor/uniapp-store-compliance.mdc  生成产物，勿手改
 - 脚本中基于源码正则的几项（备案号、账号注销、虚拟商品、设备标识、同意前初始化）**会误报**——"登录"二字出现在任意文案里就会被算作有登录体系。写进报告前需人工确认。配置类判定（`prompt` 值、`abiFilters`、`targetSdk`、用途字符串）是直读字段，可直接采信。
 - **各商店的门槛会变。** targetSdk 只写了有明确出处的底线 30（2023 年工信部指导下的行业公约，主流商店 2023-12 起执行），更高的年度门槛需自行到对应商店开发者平台核实。涉及具体数值和资质要求的结论，一律以商店最新公告为准。
 - 审核指南条款编号可能变化，以 Apple 官方 App Review Guidelines 当前版本为准。
+
+## License
+
+[MIT](LICENSE)
+
+规则内容仅供参考，不构成法律意见。上架前请以各商店和监管部门的最新官方要求为准。
