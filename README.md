@@ -10,7 +10,21 @@
 
 所以这个 skill 的重心是护栏而非体检。你说「接一下微信登录」，Claude 会顺手加上 Apple 登录入口（App Store 4.8），并把 SDK 的 `init` 写在隐私协议同意之后的回调里（国内商店会检测"同意前收集设备信息"）——不是写完再附一段合规提示让你自己改。
 
+## 支持的工具
+
+规则正文只写在 `SKILL.md` 一处，其余版本由 `scripts/build-adapters.js` 生成，不会各自漂移。
+
+| 工具 | 形态 | 触发方式 |
+|---|---|---|
+| Claude Code | `SKILL.md` | 自动触发，或 `/uniapp-store-compliance` |
+| Cursor | `.cursor/rules/*.mdc` | 按 `globs` 匹配 `manifest.json`、`*.vue` 等自动加载 |
+| 读 AGENTS.md 的 agent | 项目根 `AGENTS.md` | 常驻上下文 |
+| 任意聊天 LLM | 手动粘贴 `SKILL.md` 正文 | 自己决定何时贴 |
+| CI / 命令行 | `precheck.js` | 不需要任何 AI |
+
 ## 安装
+
+**Claude Code**
 
 ```bash
 git clone https://github.com/chadcx/uniapp-store-compliance.git ~/.claude/skills/uniapp-store-compliance
@@ -18,7 +32,34 @@ git clone https://github.com/chadcx/uniapp-store-compliance.git ~/.claude/skills
 
 装在 `~/.claude/skills/` 是用户级，本机所有项目可用；放到 `<项目>/.claude/skills/` 则只对该项目生效。
 
-skill 描述里锚定了「项目根目录存在含 `app-plus` 节点的 `manifest.json`」，Flutter / RN / 原生 / 纯 Web 项目不会误触发。
+**Cursor / AGENTS.md**
+
+```bash
+git clone https://github.com/chadcx/uniapp-store-compliance.git
+node uniapp-store-compliance/scripts/install.js /path/to/你的uniapp项目
+```
+
+装完后目标项目里多出：
+
+```
+.uniapp-store-compliance/references/*.md      规则正文
+.uniapp-store-compliance/precheck.js          扫描脚本
+AGENTS.md                                     追加一段带标记的区块
+.cursor/rules/uniapp-store-compliance.mdc     Cursor 规则
+```
+
+可选参数：`--target agents|cursor|all`（默认 all）、`--dry-run` 预演、`--force` 跳过 uni-app 项目检测。
+
+对已存在的 `AGENTS.md` 是**增量更新**——只替换 `<!-- uniapp-store-compliance:start -->` 标记区块内的内容，你自己写的部分原样保留；重复安装幂等。
+
+不装到项目里也行，`precheck.js` 可以直接跑：
+
+```bash
+node scripts/precheck.js ./你的uniapp项目
+node scripts/precheck.js ./你的uniapp项目 --json   # 结构化输出，可接 CI
+```
+
+零依赖，Node 直接跑（uni-app 项目必有 Node 环境）。
 
 ## 用法
 
@@ -31,23 +72,26 @@ skill 描述里锚定了「项目根目录存在含 `app-plus` 节点的 `manife
 
 命中权限、第三方 SDK、隐私弹窗、登录注册、会员付费、版本更新、web-view、设备标识这些触发面时自动生效。
 
-**2. 显式调用**
+**2. 显式要预检**
 
 ```
-/uniapp-store-compliance
 我要提审了，跑一次预检
 ```
 
 出 `store-review-report.md`，分「阻断项 / 高风险 / 建议」三档，每条带文件行号、规则依据和具体改法。
 
-**3. 只跑扫描脚本**
+**3. 贴驳回邮件**
+
+苹果和国内商店的驳回信息通常很含糊（比如只给一句 `Guideline 5.1.1 - Data Collection and Storage`）。直接把原文贴给 AI，对照 `references/` 里的条款和项目实际配置定位到具体是哪一处。
+
+## 改规则
+
+规则正文在 `SKILL.md`，用 HTML 注释标出可移植区块（`portable:scope` / `portable:core` / `portable:extended`）。改完重新生成适配层：
 
 ```bash
-node scripts/precheck.js ./你的uniapp项目
-node scripts/precheck.js ./你的uniapp项目 --json   # 结构化输出，可接 CI
+node scripts/build-adapters.js           # 生成 adapters/
+node scripts/build-adapters.js --check   # 只比对，不同步时退出码 1，可用于 CI 防漂移
 ```
-
-零依赖，Node 直接跑（uni-app 项目必有 Node 环境）。
 
 ## 检查什么
 
@@ -63,12 +107,16 @@ HBuilderX 云打包（`manifest.json` / `androidPrivacy.json`）、离线打包�
 ## 结构
 
 ```
-SKILL.md                              触发面速查表、两种模式、报告模板
-references/ios-app-store.md           App Store 高频条款
-references/android-cn-stores.md       国内商店硬性项与备案
-references/uniapp-config.md           配置字段对照与正确写法
-references/submission-checklist.md    提审材料与提交前实测清单
-scripts/precheck.js                   扫描脚本
+SKILL.md                                     规则正文（唯一来源）
+references/ios-app-store.md                  App Store 高频条款
+references/android-cn-stores.md              国内商店硬性项与备案
+references/uniapp-config.md                  配置字段对照与正确写法
+references/submission-checklist.md           提审材料与提交前实测清单
+scripts/precheck.js                          扫描脚本
+scripts/build-adapters.js                    从 SKILL.md 生成适配层
+scripts/install.js                           装到目标项目
+adapters/AGENTS.md                           生成产物，勿手改
+adapters/cursor/uniapp-store-compliance.mdc  生成产物，勿手改
 ```
 
 ## 已知限制
